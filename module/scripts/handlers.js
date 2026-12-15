@@ -27,6 +27,14 @@ const EMBEDDED_UNDER = { JournalEntryPage: "JournalEntry", Item: "Actor", Active
 const PLACEABLES = ["Wall", "AmbientLight", "Note", "Token", "Tile", "Drawing", "AmbientSound", "Region", "MeasuredTemplate"];
 const COLLECTIONS = { Actor: "actors", Item: "items", JournalEntry: "journal", Folder: "folders", RollTable: "tables", Scene: "scenes", Cards: "cards", Macro: "macros", Playlist: "playlists" };
 
+// Type names a game system defines for a document, such as "character" or "foe". In v13+ Foundry
+// keeps these as an array; older versions used an object keyed by name.
+function typesOf(documentName) {
+  const raw = game.documentTypes?.[documentName];
+  const list = Array.isArray(raw) ? raw : Object.keys(raw ?? {});
+  return list.filter((t) => t && t !== "base" && t !== CONST.BASE_DOCUMENT_TYPE);
+}
+
 // ---------- batches and tags ----------
 
 const BATCH_MAX_AGE = 12 * 60 * 60 * 1000;
@@ -228,7 +236,7 @@ export const handlers = {
       viewedScene: canvas?.scene ? { uuid: canvas.scene.uuid, name: canvas.scene.name } : null,
       activeScene: game.scenes.active ? { uuid: game.scenes.active.uuid, name: game.scenes.active.name } : null,
       batch: batch?.id ? { id: batch.id, name: batch.name } : null,
-      documentTypes: Object.fromEntries(["Actor", "Item", "JournalEntryPage"].map((t) => [t, Object.keys(game.documentTypes?.[t] ?? {}).filter((x) => x !== "base")])),
+      documentTypes: Object.fromEntries(["Actor", "Item", "JournalEntryPage"].map((t) => [t, typesOf(t)])),
       counts: { scenes: game.scenes.size, actors: game.actors.size, items: game.items.size, journals: game.journal.size },
     };
   }),
@@ -253,7 +261,7 @@ export const handlers = {
   "docs.typeDefaults": read(async ({ documentName, type }) => {
     const cls = CONFIG[documentName]?.documentClass;
     if (!cls) throw new Error(`Unknown document type "${documentName}".`);
-    const types = Object.keys(game.documentTypes?.[documentName] ?? {}).filter((x) => x !== "base");
+    const types = typesOf(documentName);
     if (!type) return { types };
     if (!types.includes(type)) throw new Error(`"${type}" is not a ${documentName} type here. Types: ${types.join(", ")}`);
     const temp = new cls({ name: "Example", type });

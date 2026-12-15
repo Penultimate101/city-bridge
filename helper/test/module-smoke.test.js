@@ -34,6 +34,7 @@ globalThis.CONST = {
   WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 },
   WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 },
   GRID_TYPES: { GRIDLESS: 0, SQUARE: 1 },
+  BASE_DOCUMENT_TYPE: "base",
   DRAWING_FILL_TYPES: { NONE: 0, SOLID: 1 },
   TOKEN_DISPOSITIONS: { HOSTILE: -1 },
 };
@@ -47,7 +48,10 @@ globalThis.foundry = {
 };
 globalThis.game = {
   settings: { get: (m, k) => settings.get(`${m}.${k}`), set: async (m, k, v) => settings.set(`${m}.${k}`, v) },
-  scenes: Object.assign(new Coll([["s1", scene]]), { viewed: scene }),
+  scenes: Object.assign(new Coll([["s1", scene]]), { viewed: scene, active: scene }),
+  documentTypes: { Actor: ["base", "character", "foe"], Item: ["base", "ability"], JournalEntryPage: ["text", "image"] },
+  world: { title: "W" }, system: { id: "icon-system", version: "1" }, version: "14.371", user: { name: "GM" },
+  collections: new Map(),
   actors: new Coll(), items: new Coll(), journal: new Coll(), folders: new Coll(), tables: new Coll(), cards: new Coll(),
 };
 globalThis.canvas = { scene, dimensions: scene.dimensions };
@@ -100,4 +104,10 @@ test("the script action is labelled so main.js can block it", () => {
   assert.equal(handlers["script.run"].access, "script");
   const writes = Object.entries(handlers).filter(([, h]) => h.access === "script").map(([k]) => k);
   assert.deepEqual(writes, ["script.run"]);
+});
+
+test("status lists type names, not numbers", async () => {
+  const r = await handlers.status.run({});
+  assert.deepEqual(r.documentTypes.Actor, ["character", "foe"]);
+  assert.deepEqual(r.documentTypes.JournalEntryPage, ["text", "image"]);
 });
