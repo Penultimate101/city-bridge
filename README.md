@@ -1,0 +1,95 @@
+# City Bridge
+
+Lets Claude build scenes and content in your Foundry VTT world: scenes from your map pictures, walls, doors, windows, lights, map notes, tokens, journals and actors. Built for a world on The Forge running the ICON 1.5 system, but nothing in it is ICON-only.
+
+It has two parts:
+
+- **The Foundry module** (`module/`). Runs only in the GM's browser tab, and only when you tick "Connect to Claude".
+- **The helper** (`helper/`). A small program on your own computer that Claude talks to. You install it in the Claude desktop app with one double-click; it needs nothing else installed.
+
+```
+Claude desktop app
+      |
+Helper on your computer  (listens only to this computer)
+      ^
+      |  your browser dials out to it
+Foundry tab in Chrome or Edge, logged in as GM  (the module runs here)
+      |
+The Forge  (unchanged)
+```
+
+## What keeps it safe
+
+- **Only the GM connects.** Players' browsers never open a connection, even though the module is enabled for the world.
+- **Off until you turn it on.** "Connect to Claude" starts unticked in every browser. Untick it on game nights, or disable the module.
+- **Pairing code.** The helper only accepts a browser that knows your pairing code. The code is stored only in your browser, never in world settings that players receive.
+- **Only your world.** The helper only listens to your own computer, and only accepts Forge worlds (or a Foundry on this computer). Set your world's address in the extension settings to lock it to that one world.
+- **Fixed menu.** Claude can only do what's on the tool list below. It cannot delete anything you made; it can only remove things it made itself.
+- **Undo.** Everything Claude makes is tagged with a batch, so a whole build can be undone in one go.
+- **Maps folder only.** The helper reads files only from the maps folder you choose.
+- **Audit log.** Every action is written to `.city-bridge/audit.log` in your home folder.
+- **Script switch, off by default.** "Allow scripts (this session only)" lets Claude run any Foundry code with full GM power, for jobs the menu can't do. It switches itself off every time Foundry loads. Every script is kept in full in the audit log and shown in the browser console.
+
+## Setup (once per computer)
+
+1. **Install the module on Forge.** In Forge's Foundry setup screen, go to Add-on Modules, Install Module, and paste this Manifest URL:
+   `https://github.com/Penultimate101/city-bridge/releases/latest/download/module.json`
+   Then enable **City Bridge** in your world's Manage Modules.
+2. **Install the helper.** Download `city-bridge.mcpb` from the [latest release](https://github.com/Penultimate101/city-bridge/releases/latest) and double-click it (or drag it into the Claude desktop app). Choose your maps folder when asked. Optionally paste your world's address, such as `https://yourworld.forge-vtt.com`.
+3. **Pair.** In a Claude desktop chat, ask "Check the City Bridge status". Claude will give you a pairing code. In Foundry, go to Game Settings, Configure Settings, City Bridge, tick **Connect to Claude** and paste the code.
+4. **Allow the connection.** Chrome or Edge will ask once whether the site may access devices on your local network. Click **Allow**. (Safari and Firefox are untested; use Chrome or Edge for prep.)
+
+Each computer has its own pairing code. Do steps 2 to 4 on your Windows PC and your Mac separately.
+
+## Using it
+
+Keep Foundry open in Chrome or Edge, logged in as GM, with "Connect to Claude" ticked. Then ask Claude in the desktop app, for example:
+
+- "Start a batch called Night Market. Make a scene from `night-market.webp` in my maps folder, 140 pixels per square, then look at it and check the grid lines up."
+- "Import `warehouse.dd2vtt` as a scene called Warehouse."
+- "On the Market scene, build a shop: front room 6 by 4 at column 2, row 3, back room 6 by 3 behind it, door between them and a door to the street on the south side."
+- "Add warm street lamps along the road that only switch on when it's dark."
+- "Pin a note on the shrine linked to the journal called Shrine."
+- "Undo the Night Market batch." (Claude shows what would go and asks first.)
+
+Map pictures must be yours or licensed. Never ask it for AI-generated art.
+
+### How Claude gets walls right
+
+From most to least precise:
+
+1. **Universal VTT files** (`.dd2vtt`, `.df2vtt`, `.uvtt`). Dungeondraft, DungeonFog, Dungeon Alchemist and many map makers export these with walls, doors and lights already traced. Exact. You can give a smaller WebP of the picture to save Forge storage; walls are scaled to it.
+2. **Rooms in grid squares.** Good for buildings and interiors.
+3. **Traced from the picture**, then checked with a screenshot. Rough: expect to tidy corners.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `foundry_status` | Connection check, world info, pairing code |
+| `list_documents`, `get_document`, `get_type_defaults` | Find and read actors, items, journals, scenes |
+| `create_documents`, `add_to_document`, `update_documents` | Make and edit actors, items, journals, folders, tables |
+| `export_documents` | JSON with compendium keys, for the the-city-icon content module |
+| `upload_map`, `list_foundry_files` | Upload pictures from your maps folder; browse what's on Forge |
+| `create_scene`, `update_scene`, `read_scene`, `view_scene`, `activate_scene` | Scenes |
+| `screenshot_scene` | Lets Claude look at the scene to check its work |
+| `add_walls`, `build_rooms`, `import_universal_vtt` | Walls, doors, windows |
+| `add_lights`, `add_notes`, `add_tokens`, `add_tiles`, `add_drawings` | Everything else on a map |
+| `update_placeables`, `delete_placeables` | Fix or remove things Claude placed |
+| `start_batch`, `list_batches`, `undo_batch` | Group and undo builds |
+| `run_script` | Any Foundry code, only while scripts are switched on |
+
+## If something's wrong
+
+- **"Foundry is not connected"**: is Foundry open as GM in Chrome or Edge, City Bridge enabled, Connect to Claude ticked, and the pairing code right? Did you click Allow on the local network prompt? If you clicked Block, allow it again from the padlock icon by the address bar.
+- **"Port 31433 is already in use"**: two copies of the helper are running, for example the desktop app and Claude Code. Close one.
+- **A build went wrong**: ask Claude to undo the batch.
+
+## For developers
+
+- `helper/`: Node MCP server (`@modelcontextprotocol/sdk`, `ws`, `zod`, versions pinned). `npm ci && npm test` runs the tests, including a fake-Foundry end-to-end test and a smoke test of the module's handlers.
+- `module/`: plain ES modules, no build step. Foundry v13 minimum, v14 verified.
+- Releases: push a tag like `v0.2.0`. The workflow tests, stamps the version, and publishes `module.json`, `city-bridge.zip` and `city-bridge.mcpb`.
+- To use the helper from Claude Code instead of the desktop app: `claude mcp add city-bridge -e CITY_BRIDGE_MAPS="/path/to/maps" -- node /path/to/city-bridge/helper/src/index.js` (needs Node 18 or newer and `npm ci` in `helper/`).
+
+Parts of this code follow MIT-licensed work by joemasar and DimitroffVodka. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

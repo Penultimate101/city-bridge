@@ -1,0 +1,15 @@
+{
+  "CITYBRIDGE.Enabled": "Connect to Claude",
+  "CITYBRIDGE.EnabledHint": "When ticked, this browser connects to the City Bridge helper on this computer so Claude can work in the world. Only works for a GM. Untick it on game nights.",
+  "CITYBRIDGE.ServerUrl": "Helper address",
+  "CITYBRIDGE.ServerUrlHint": "Where the helper listens on this computer. Leave as ws://127.0.0.1:31433 unless you changed the helper's port.",
+  "CITYBRIDGE.Token": "Pairing code",
+  "CITYBRIDGE.TokenHint": "Ask Claude for the pairing code (it reads it from the helper) and paste it here. It is stored only in this browser.",
+  "CITYBRIDGE.AllowScripts": "Allow scripts (this session only)",
+  "CITYBRIDGE.AllowScriptsHint": "Lets Claude run any Foundry code, with full GM power, until you untick this or reload the page. It switches itself off every time Foundry loads.",
+  "CITYBRIDGE.Connected": "City Bridge: connected to Claude.",
+  "CITYBRIDGE.Disconnected": "City Bridge: lost the connection to Claude. Retrying in the background.",
+  "CITYBRIDGE.Rejected": "City Bridge: the helper refused this browser. Check the pairing code in module settings.",
+  "CITYBRIDGE.ScriptsOn": "City Bridge: scripts are ON. Claude can run any Foundry code until you untick the setting or reload.",
+  "CITYBRIDGE.ScriptsOff": "City Bridge: scripts are off."
+}

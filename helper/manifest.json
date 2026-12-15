@@ -1,0 +1,56 @@
+{
+  "manifest_version": "0.3",
+  "name": "city-bridge",
+  "display_name": "City Bridge (Foundry VTT)",
+  "version": "0.1.0",
+  "description": "Lets Claude build scenes and content in your Foundry VTT world through the City Bridge module.",
+  "long_description": "Runs a small helper on this computer that the City Bridge module in your GM browser tab connects to. It only listens to this computer, accepts only your Foundry world with your pairing code, only reads map files from the maps folder you choose, and logs every action to ~/.city-bridge/audit.log.",
+  "author": { "name": "Penultimate101", "url": "https://github.com/Penultimate101" },
+  "repository": { "type": "git", "url": "https://github.com/Penultimate101/city-bridge" },
+  "homepage": "https://github.com/Penultimate101/city-bridge",
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "src/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/src/index.js"],
+      "env": {
+        "CITY_BRIDGE_MAPS": "${user_config.maps_folder}",
+        "CITY_BRIDGE_FORGE_URL": "${user_config.forge_address}"
+      }
+    }
+  },
+  "user_config": {
+    "maps_folder": {
+      "type": "directory",
+      "title": "Maps folder",
+      "description": "The folder you keep map pictures and Universal VTT files in. The helper can't read files anywhere else.",
+      "default": "${HOME}/Documents/Foundry Maps",
+      "required": true
+    },
+    "forge_address": {
+      "type": "string",
+      "title": "Your Foundry world's address (optional)",
+      "description": "Such as https://yourworld.forge-vtt.com. When set, only that world can connect. Left blank, any Forge world with your pairing code can.",
+      "required": false
+    }
+  },
+  "tools": [
+    { "name": "foundry_status", "description": "Check the connection and get the pairing code" },
+    { "name": "create_scene", "description": "Create a scene from a map picture" },
+    { "name": "import_universal_vtt", "description": "Build a scene with walls and lights from a .dd2vtt/.uvtt file" },
+    { "name": "build_rooms", "description": "Walls, doors and windows from rooms drawn in grid squares" },
+    { "name": "add_walls", "description": "Add walls, doors and windows" },
+    { "name": "add_lights", "description": "Add lights" },
+    { "name": "add_notes", "description": "Pin map notes linked to journals" },
+    { "name": "add_tokens", "description": "Place tokens" },
+    { "name": "screenshot_scene", "description": "Look at a scene to check alignment" },
+    { "name": "undo_batch", "description": "Remove everything Claude made in a batch" },
+    { "name": "run_script", "description": "Run a Foundry script, only while the GM has scripts switched on" }
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "win32"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "city-bridge",
+  "title": "City Bridge",
+  "description": "Lets Claude build scenes and content in this world through a helper on the GM's own computer. Only the GM's browser connects; players are never affected.",
+  "version": "0.1.0",
+  "authors": [{ "name": "Penultimate101" }],
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14"
+  },
+  "url": "https://github.com/Penultimate101/city-bridge",
+  "manifest": "https://github.com/Penultimate101/city-bridge/releases/latest/download/module.json",
+  "download": "https://github.com/Penultimate101/city-bridge/releases/latest/download/city-bridge.zip",
+  "esmodules": ["scripts/main.js"],
+  "languages": [{ "lang": "en", "name": "English", "path": "languages/en.json" }],
+  "license": "LICENSE"
+}
