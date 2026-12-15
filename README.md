@@ -89,7 +89,7 @@ From most to least precise:
 
 - `helper/`: Node MCP server (`@modelcontextprotocol/sdk`, `ws`, `zod`, versions pinned). `npm ci && npm test` runs the tests, including a fake-Foundry end-to-end test and a smoke test of the module's handlers.
 - `module/`: plain ES modules, no build step. Foundry v13 minimum, v14 verified.
-- Releases: push a tag like `v0.2.0`. The workflow tests, stamps the version, and publishes `module.json`, `city-bridge.zip` and `city-bridge.mcpb`.
+- Releases: run the Release workflow in the Actions tab with a version number (or push a tag like `v0.2.0`). It tests, stamps the version, and publishes `module.json`, `city-bridge.zip` and `city-bridge.mcpb`.
 - To use the helper from Claude Code instead of the desktop app: `claude mcp add city-bridge -e CITY_BRIDGE_MAPS="/path/to/maps" -- node /path/to/city-bridge/helper/src/index.js` (needs Node 18 or newer and `npm ci` in `helper/`).
 
 Parts of this code follow MIT-licensed work by joemasar and DimitroffVodka. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

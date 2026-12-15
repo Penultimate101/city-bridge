@@ -1,4 +1,5 @@
-# Push a tag like v0.2.0 to publish a release with:
+# Publish a release, either by pushing a tag like v0.2.0 or by running this workflow by hand
+# (Actions > Release > Run workflow) with a version number. Either way it publishes:
 #   module.json + city-bridge.zip  (Foundry/Forge installs and updates from these)
 #   city-bridge.mcpb               (double-click to install the helper in the Claude desktop app)
 name: Release
@@ -6,6 +7,11 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, such as 0.2.0"
+        required: true
 
 permissions:
   contents: write
@@ -13,6 +19,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,7 +35,7 @@ jobs:
 
       - name: Stamp the version from the tag
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           node -e "
             const fs = require('fs');
             const v = process.argv[1], tag = process.argv[2], repo = process.argv[3];
@@ -35,7 +43,7 @@ jobs:
             set('module/module.json', j => { j.version = v; j.download = 'https://github.com/' + repo + '/releases/download/' + tag + '/city-bridge.zip'; });
             set('helper/manifest.json', j => { j.version = v; });
             set('helper/package.json', j => { j.version = v; });
-          " "$VERSION" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
+          " "$VERSION" "$TAG" "$GITHUB_REPOSITORY"
           sed -i "s/const VERSION = \".*\";/const VERSION = \"$VERSION\";/" helper/src/index.js
 
       - name: Build the Foundry module zip
@@ -56,5 +64,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/module.json dist/city-bridge.zip dist/city-bridge.mcpb \
-            --title "City Bridge $GITHUB_REF_NAME" --generate-notes
+          gh release create "$TAG" dist/module.json dist/city-bridge.zip dist/city-bridge.mcpb \
+            --target "$GITHUB_SHA" --title "City Bridge $TAG" --generate-notes
