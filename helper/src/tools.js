@@ -60,6 +60,7 @@ export function registerTools(server, bridge, { token, tokenFile }) {
     async () => {
       const base = {
         connected: bridge.connected,
+        sharing: bridge.mode === "peer" ? "This Claude window shares the Foundry connection held by another Claude window. That's normal." : undefined,
         helperPort: PORT,
         mapsFolders: mapsFolders(),
         forgeAddressLock: FORGE_ADDRESS || "any *.forge-vtt.com world (set the Forge address in the extension settings to lock it to one world)",

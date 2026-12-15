@@ -139,3 +139,64 @@ test.after(async () => {
   await client.close();
   bridge.stop();
 });
+
+test("a second Claude window shares the connection, and takes over when the first closes", async (t) => {
+  const { FoundryBridge: FB } = await import("../src/bridge.js");
+  const port = 31498;
+  const first = new FB({ host: "127.0.0.1", port, token, forgeAddress: "" });
+  first.start();
+  await new Promise((r) => setTimeout(r, 200));
+  const second = new FB({ host: "127.0.0.1", port, token, forgeAddress: "" });
+  second.start();
+  t.after(() => {
+    first.stop();
+    second.stop();
+  });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(first.mode, "owner");
+  assert.equal(second.mode, "peer");
+  assert.equal(second.connected, false);
+
+  const browser = (answer) =>
+    new Promise((resolve) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${port}`, { origin: "https://myworld.forge-vtt.com" });
+      ws.on("error", () => {});
+      ws.on("open", () => ws.send(JSON.stringify({ type: "hello", token, world: "W" })));
+      ws.on("message", (raw) => {
+        const m = JSON.parse(raw);
+        if (m.type === "welcome") resolve(ws);
+        if (m.type === "request") ws.send(JSON.stringify({ type: "response", id: m.id, ok: true, result: answer(m) }));
+      });
+    });
+  const b1 = await browser((m) => ({ via: "first", action: m.action }));
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(second.connected, true, "peer hears that Foundry connected");
+  assert.equal(second.info.world, "W");
+  assert.deepEqual(await second.request("status"), { via: "first", action: "status" });
+
+  // A program without the pairing code can't join as a peer.
+  const intruder = await new Promise((resolve) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}`);
+    ws.on("open", () => ws.send(JSON.stringify({ type: "peer-hello", token: "nope" })));
+    ws.on("message", (raw) => resolve(JSON.parse(raw).type));
+  });
+  assert.equal(intruder, "rejected");
+
+  // A browser page can't pretend to be a peer.
+  const pagePeer = await new Promise((resolve) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}`, { origin: "https://myworld.forge-vtt.com" });
+    ws.on("open", () => ws.send(JSON.stringify({ type: "peer-hello", token })));
+    ws.on("message", (raw) => resolve(JSON.parse(raw).type));
+  });
+  assert.equal(pagePeer, "rejected");
+
+  // First window closes: the second takes the port and the browser reconnects to it.
+  b1.close();
+  first.stop();
+  for (let i = 0; i < 40 && second.mode !== "owner"; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(second.mode, "owner");
+  const b2 = await browser(() => ({ via: "second" }));
+  assert.deepEqual(await second.request("status"), { via: "second" });
+  b2.close();
+  second.stop();
+});

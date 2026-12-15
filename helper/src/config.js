@@ -30,7 +30,13 @@ export function loadToken() {
     if (saved.length >= 16) return { token: saved, file };
   }
   const token = randomBytes(18).toString("base64url");
-  writeFileSync(file, token, { mode: 0o600 });
+  try {
+    // "wx" fails if another helper starting at the same moment wrote one first; then use theirs.
+    writeFileSync(file, token, { mode: 0o600, flag: "wx" });
+  } catch (err) {
+    if (err.code === "EEXIST") return { token: readFileSync(file, "utf8").trim(), file };
+    throw err;
+  }
   return { token, file };
 }
 

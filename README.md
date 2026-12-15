@@ -82,7 +82,7 @@ From most to least precise:
 ## If something's wrong
 
 - **"Foundry is not connected"**: is Foundry open as GM in Chrome or Edge, City Bridge enabled, Connect to Claude ticked, and the pairing code right? Did you click Allow on the local network prompt? If you clicked Block, allow it again from the padlock icon by the address bar.
-- **"Port 31433 is already in use"**: two copies of the helper are running, for example the desktop app and Claude Code. Close one.
+- **Several Claude windows**: the Chat tab, the Code tab and Claude Code can all use City Bridge at once. The first one holds the connection to Foundry and the others share it. If you see "Port 31433 is held by a City Bridge helper with a different pairing code", an old copy is still running: quit the Claude desktop app fully and reopen it.
 - **A build went wrong**: ask Claude to undo the batch.
 
 ## For developers
