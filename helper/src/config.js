@@ -12,6 +12,12 @@ export const HOST = "127.0.0.1"; // never anything else: the helper only talks t
 /** The world address, such as https://myworld.forge-vtt.com. When set, only that page may connect. */
 export const FORGE_ADDRESS = ((v) => (v.includes("${") ? "" : v))((process.env.CITY_BRIDGE_FORGE_URL || "").trim());
 
+/** The GM's own Discord bot. A password: never log it or send it anywhere but Discord. */
+export const DISCORD_TOKEN = ((v) => (v.includes("${") ? "" : v))((process.env.CITY_BRIDGE_DISCORD_TOKEN || "").trim());
+
+/** Where the GM page lives. That page may only use the Discord side, never Foundry's. */
+export const GM_PAGE_ORIGIN = "https://penultimate101.github.io";
+
 /** Folders the helper may read map files from. Anything outside them is refused. */
 export function mapsFolders() {
   const fallback = join(homedir(), "Documents", "Foundry Maps");
@@ -62,6 +68,7 @@ export function isAllowedOrigin(origin, forgeAddress = FORGE_ADDRESS) {
   const host = url.hostname.toLowerCase();
   const local = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1";
   if (local && (url.protocol === "http:" || url.protocol === "https:")) return true;
+  if (url.origin === GM_PAGE_ORIGIN) return true;
   if (forgeAddress) {
     try {
       return url.origin === new URL(forgeAddress).origin;

@@ -6,13 +6,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { FoundryBridge } from "./bridge.js";
-import { FORGE_ADDRESS, HOST, loadToken, PORT } from "./config.js";
+import { DISCORD_TOKEN, FORGE_ADDRESS, HOST, loadToken, PORT } from "./config.js";
 import { registerTools } from "./tools.js";
 
 const VERSION = "0.1.0";
 
 const { token, file: tokenFile } = loadToken();
-const bridge = new FoundryBridge({ host: HOST, port: PORT, token, forgeAddress: FORGE_ADDRESS });
+const bridge = new FoundryBridge({ host: HOST, port: PORT, token, forgeAddress: FORGE_ADDRESS, discord: { discordToken: DISCORD_TOKEN } });
 bridge.start();
 
 const server = new McpServer(

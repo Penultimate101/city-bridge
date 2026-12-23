@@ -66,6 +66,10 @@ export function registerTools(server, bridge, { token, tokenFile }) {
         forgeAddressLock: FORGE_ADDRESS || "any *.forge-vtt.com world (set the Forge address in the extension settings to lock it to one world)",
       };
       if (bridge.listenError) return text({ ...base, problem: bridge.listenError });
+      const table = bridge.tableState;
+      base.gmPage = table?.pages
+        ? { connected: true, discordBot: table.discord }
+        : { connected: false, howToConnect: "Optional. On the ICON Companion's GM screen, open Discord channels and paste this pairing code under City Bridge.", pairingCode: token };
       if (!bridge.connected) {
         return text({
           ...base,

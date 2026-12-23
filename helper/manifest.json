@@ -17,7 +17,8 @@
       "args": ["${__dirname}/src/index.js"],
       "env": {
         "CITY_BRIDGE_MAPS": "${user_config.maps_folder}",
-        "CITY_BRIDGE_FORGE_URL": "${user_config.forge_address}"
+        "CITY_BRIDGE_FORGE_URL": "${user_config.forge_address}",
+        "CITY_BRIDGE_DISCORD_TOKEN": "${user_config.discord_token}"
       }
     }
   },
@@ -33,6 +34,13 @@
       "type": "string",
       "title": "Your Foundry world's address (optional)",
       "description": "Such as https://yourworld.forge-vtt.com. When set, only that world can connect. Left blank, any Forge world with your pairing code can.",
+      "required": false
+    },
+    "discord_token": {
+      "type": "string",
+      "title": "Discord bot token (optional)",
+      "description": "From the Bot page of your own application in the Discord Developer Portal. Lets the GM screen read the channels you connect there. It works like a password: paste it only here.",
+      "sensitive": true,
       "required": false
     }
   },

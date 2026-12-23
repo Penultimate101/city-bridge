@@ -41,6 +41,17 @@ The Forge  (unchanged)
 
 Each computer has its own pairing code. Do steps 2 to 4 on your Windows PC and your Mac separately.
 
+## Discord and the GM screen (optional)
+
+The helper can also run your own Discord bot, so the [GM screen](https://penultimate101.github.io/icon-companion/#/gm) can keep your play channels' chat in its session log, put a Roll button on roll prompts, and pick up rolls players make with another dice bot. The bot is only online while the GM screen is open and connected.
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), press New Application. On its **Bot** page, turn on **Message Content Intent**, then press Reset Token and copy the token.
+2. In the Claude desktop app, open the City Bridge extension's settings and paste the token under **Discord bot token**. It works like a password, so paste it nowhere else.
+3. On the GM screen, open **Discord channels** and paste your pairing code under City Bridge. Ask Claude "Check the City Bridge status" if you need the code.
+4. Press **Add the bot to your server** there. Private channels need the bot added to them as well.
+
+The GM screen can only use the Discord side. It can't reach Foundry through the helper, and it never receives the bot token.
+
 ## Using it
 
 Keep Foundry open in Chrome or Edge, logged in as GM, with "Connect to Claude" ticked. Then ask Claude in the desktop app, for example:
