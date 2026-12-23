@@ -15,6 +15,21 @@ export const FORGE_ADDRESS = ((v) => (v.includes("${") ? "" : v))((process.env.C
 /** The GM's own Discord bot. A password: never log it or send it anywhere but Discord. */
 export const DISCORD_TOKEN = ((v) => (v.includes("${") ? "" : v))((process.env.CITY_BRIDGE_DISCORD_TOKEN || "").trim());
 
+/** A folder that a cloud program copies between the GM's computers. Empty when not used. */
+export const SYNC_FOLDER = ((v) => (v.includes("${") ? "" : v))((process.env.CITY_BRIDGE_SYNC || "").trim());
+
+/** A digest of the bot token this computer last put in the sync folder. */
+export const sharedToken = {
+  get remembered() {
+    const file = join(DATA_DIR, "shared-token");
+    return existsSync(file) ? readFileSync(file, "utf8").trim() : "";
+  },
+  remember(digest) {
+    mkdirSync(DATA_DIR, { recursive: true });
+    writeFileSync(join(DATA_DIR, "shared-token"), digest, { mode: 0o600 });
+  },
+};
+
 /** Where the GM page lives. That page may only use the Discord side, never Foundry's. */
 export const GM_PAGE_ORIGIN = "https://penultimate101.github.io";
 

@@ -16,7 +16,7 @@ const log = (...args) => console.error("[city-bridge]", ...args);
 const send = (ws, msg) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(msg));
 
 export class FoundryBridge {
-  /** @param {{host:string, port:number, token:string, forgeAddress?:string, discord?:{discordToken?:string, api?:string, gateway?:string}}} opts */
+  /** @param {{host:string, port:number, token:string, forgeAddress?:string, discord?:{discordToken?:string, syncFolder?:string, api?:string, gateway?:string}}} opts */
   constructor({ host, port, token, forgeAddress, discord }) {
     this.host = host;
     this.port = port;

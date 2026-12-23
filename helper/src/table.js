@@ -1,17 +1,19 @@
 // Links the GM page (the ICON Companion's GM screen) with the GM's Discord bot. The page says which
-// channels it wants, gets their messages, and can post roll prompts there. It can't reach Foundry or
-// the token.
+// channels it wants, gets their messages, and can post roll prompts there. It can also keep itself in
+// the sync folder. It can't reach Foundry or the token.
 
 import { DiscordBot, isId } from "./discord.js";
 import { RollPrompts } from "./rolls.js";
+import { readSync, writeSync } from "./sync.js";
 
 const LINGER_MS = 30_000; // the bot stays on through a page reload
 const MAX_CHANNELS = 50;
 
 export class Table {
-  /** @param {{send:(client:object, msg:object)=>void, onChange?:()=>void, discordToken?:string, bot?:object}} opts */
-  constructor({ send, onChange = () => {}, discordToken = "", ...options }) {
+  /** @param {{send:(client:object, msg:object)=>void, onChange?:()=>void, discordToken?:string, syncFolder?:string, api?:string, gateway?:string}} opts */
+  constructor({ send, onChange = () => {}, discordToken = "", syncFolder = "", ...options }) {
     this.send = send;
+    this.syncFolder = syncFolder;
     this.clients = new Map(); // connection -> Set of channel ids
     this.bot = new DiscordBot({
       token: discordToken,
@@ -40,7 +42,7 @@ export class Table {
   join(client) {
     clearTimeout(this.leaving);
     this.clients.set(client, new Set());
-    this.send(client, { type: "table-welcome", discord: this.bot.state });
+    this.send(client, { type: "table-welcome", discord: this.bot.state, sync: !!this.syncFolder });
     this.bot.start();
     this.onChange();
   }
@@ -69,6 +71,16 @@ export class Table {
         if (!this.clients.get(client).has(msg.channel)) throw new Error("Connect this channel on the GM screen first.");
         if (msg.type === "ask") answer.id = await this.rolls.ask(msg);
         else await this.rolls.remove(msg.channel, msg.id);
+      } catch (err) {
+        answer.why = err.message;
+      }
+      return this.send(client, answer);
+    }
+    if (msg.type === "sync-read" || msg.type === "sync-write") {
+      const answer = { type: "done", ref: msg.ref };
+      try {
+        if (!this.syncFolder) throw new Error("No sync folder is set in the City Bridge extension settings.");
+        Object.assign(answer, msg.type === "sync-read" ? readSync(this.syncFolder) : writeSync(this.syncFolder, msg));
       } catch (err) {
         answer.why = err.message;
       }
