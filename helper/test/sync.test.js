@@ -25,7 +25,7 @@ test("refuses anything that isn't a GM screen, and explains a missing folder", (
   const folder = mkdtempSync(join(tmpdir(), "cb-sync-"));
   for (const data of ["", "{}", "not json", { kind: "icon-companion-gm" }]) assert.throws(() => writeSync(folder, { data }));
   assert.deepEqual(readdirSync(folder), []);
-  assert.throws(() => readSync(join(folder, "gone")), /Google Drive/);
+  assert.throws(() => readSync(join(folder, "gone")), /open the sync folder/);
 });
 
 test("a bot token is pasted once and an old one never replaces a newer one", () => {

@@ -1,4 +1,4 @@
-// Keeps the GM screen in a folder the GM picks, such as one inside Google Drive, so another computer
+// Keeps the GM screen in a folder the GM picks, such as one inside Dropbox, so another computer
 // with the same folder can pick it up. The cloud program does the copying between computers.
 //
 // The file holds webhook links, and the bot token is stored beside it, so the folder must stay
@@ -24,7 +24,7 @@ function check(folder) {
   } catch {
     // not there, or no permission
   }
-  if (!ok) throw new Error("City Bridge can't open the sync folder. Check that Google Drive is running, and pick the folder again in the extension settings.");
+  if (!ok) throw new Error("City Bridge can't open the sync folder. Check that Dropbox (or whatever syncs it) is running, and pick the folder again in the extension settings.");
 }
 
 function replaceFile(path, text) {
@@ -51,7 +51,7 @@ export function readSync(folder) {
   try {
     data = readFileSync(path, "utf8");
   } catch {
-    throw new Error("City Bridge couldn't read the file in the sync folder. Google Drive may still be downloading it.");
+    throw new Error("City Bridge couldn't read the file in the sync folder. It may still be downloading.");
   }
   return { data, version: digest(data) };
 }

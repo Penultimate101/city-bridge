@@ -54,10 +54,10 @@ The GM screen can only use the Discord side. It can't reach Foundry through the 
 
 ### The same GM screen on two computers
 
-With Google Drive for desktop on both computers, make a folder in your Drive just for this, and pick it as **Sync folder** in the City Bridge extension's settings on each. Then restart the Claude desktop app and connect the GM screen. It loads what's in the folder when it connects and saves there as you work.
+With Dropbox, Google Drive for desktop or a similar program on both computers, make a folder in it just for this, and pick it as **Sync folder** in the City Bridge extension's settings on each. Then restart the Claude desktop app and connect the GM screen. It loads what's in the folder when it connects and saves there as you work.
 
-- The folder holds your webhook links and your bot token in plain text. Keep it private and never share it.
-- Give Drive a moment to finish uploading before you switch computers. If both have changes, the GM screen asks which to keep. The one you drop is kept as `icon-gm-screen.backup.json` when it was the one in the folder.
+- The folder holds your webhook links and your bot token in plain text. Keep it private, never share it, and don't use a work account.
+- Give it a moment to finish uploading before you switch computers. If both have changes, the GM screen asks which to keep. The one you drop is kept as `icon-gm-screen.backup.json` when it was the one in the folder.
 - Each computer still needs its own pairing code.
 
 ## Using it

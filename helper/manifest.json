@@ -47,7 +47,7 @@
     "sync_folder": {
       "type": "directory",
       "title": "Sync folder (optional)",
-      "description": "A private folder inside Google Drive (or similar). The GM screen, its webhook links and the bot token are kept there, so your other computer has them too. Never share this folder.",
+      "description": "A private folder inside Dropbox, Google Drive or similar. The GM screen, its webhook links and the bot token are kept there, so your other computer has them too. Never share this folder.",
       "required": false
     }
   },
