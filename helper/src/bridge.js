@@ -9,14 +9,15 @@
 
 import { WebSocketServer, WebSocket } from "ws";
 import { randomUUID } from "node:crypto";
-import { isAllowedOrigin, tokensMatch } from "./config.js";
+import { GM_PAGE_ORIGIN, isAllowedOrigin, tokensMatch } from "./config.js";
+import { Table } from "./table.js";
 
 const log = (...args) => console.error("[city-bridge]", ...args);
 const send = (ws, msg) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(msg));
 
 export class FoundryBridge {
-  /** @param {{host:string, port:number, token:string, forgeAddress?:string}} opts */
-  constructor({ host, port, token, forgeAddress }) {
+  /** @param {{host:string, port:number, token:string, forgeAddress?:string, discord?:{discordToken?:string, api?:string, gateway?:string}}} opts */
+  constructor({ host, port, token, forgeAddress, discord }) {
     this.host = host;
     this.port = port;
     this.token = token;
@@ -32,13 +33,14 @@ export class FoundryBridge {
     this.listenError = undefined;
     this.peerFailures = 0;
     this.stopped = false;
+    this.table = new Table({ ...discord, send, onChange: () => this.broadcastState() }); // owner: the GM page and its Discord bot
   }
 
   start() {
     this.listen();
     this.heartbeat = setInterval(() => {
       if (this.client?.readyState === WebSocket.OPEN) this.client.ping();
-      for (const p of this.peers) if (p.readyState === WebSocket.OPEN) p.ping();
+      for (const p of [...this.peers, ...this.table.clients.keys()]) if (p.readyState === WebSocket.OPEN) p.ping();
     }, 20_000);
   }
 
@@ -101,9 +103,15 @@ export class FoundryBridge {
       }
 
       if (!role) {
-        if (!tokensMatch(msg.token, this.token)) return refuse(origin ? `a Foundry page at ${origin} used the wrong pairing code` : "a program on this computer used the wrong pairing code");
+        if (!tokensMatch(msg.token, this.token)) return refuse(origin ? `a page at ${origin} used the wrong pairing code` : "a program on this computer used the wrong pairing code");
         clearTimeout(helloTimer);
-        if (msg.type === "hello" && origin) {
+        if (msg.type === "table-hello" && origin) {
+          role = "table";
+          log(`GM page connected at ${origin}`);
+          this.table.join(ws);
+          return;
+        }
+        if (msg.type === "hello" && origin && origin !== GM_PAGE_ORIGIN) {
           role = "foundry";
           if (this.client && this.client !== ws) this.client.close(4000, "Replaced by a newer connection");
           this.client = ws;
@@ -132,6 +140,11 @@ export class FoundryBridge {
         return refuse("a connection said the wrong hello");
       }
 
+      if (role === "table") {
+        this.table.receive(ws, msg);
+        return;
+      }
+
       if (role === "foundry" && msg.type === "response" && typeof msg.id === "string") {
         const p = this.pending.get(msg.id);
         if (!p) return;
@@ -153,6 +166,7 @@ export class FoundryBridge {
     ws.on("close", () => {
       clearTimeout(helloTimer);
       if (role === "peer") this.peers.delete(ws);
+      if (role === "table") this.table.leave(ws);
       if (role === "foundry" && this.client === ws) {
         this.client = undefined;
         this._info = undefined;
@@ -165,7 +179,7 @@ export class FoundryBridge {
   }
 
   state() {
-    return { type: "state", connected: this.connected, info: this.info, lastRejection: this.lastRejection };
+    return { type: "state", connected: this.connected, info: this.info, lastRejection: this.lastRejection, table: this.tableState };
   }
 
   broadcastState() {
@@ -232,6 +246,10 @@ export class FoundryBridge {
     return this.client?.readyState === WebSocket.OPEN;
   }
 
+  get tableState() {
+    return this.mode === "peer" ? this.peerState?.table : this.table.state;
+  }
+
   get info() {
     return this.mode === "peer" ? this.peerState?.info : this._info;
   }
@@ -280,6 +298,7 @@ export class FoundryBridge {
     this.stopped = true;
     clearInterval(this.heartbeat);
     this.owner?.close();
+    this.table.stop();
     if (this.wss) {
       for (const ws of this.wss.clients) ws.terminate(); // lets peers notice and take over
       this.wss.close();
