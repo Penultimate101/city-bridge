@@ -1,6 +1,6 @@
 {
   "CITYBRIDGE.Enabled": "Connect to Claude",
-  "CITYBRIDGE.EnabledHint": "When ticked, this browser connects to the City Bridge helper on this computer so Claude can work in the world. Only works for a GM. Untick it on game nights.",
+  "CITYBRIDGE.EnabledHint": "When ticked, this browser connects to the City Bridge helper on this computer so Claude can work in the world. Only works for a GM. It also carries rolls to and from Discord during a fight, so leave it ticked for those sessions.",
   "CITYBRIDGE.ServerUrl": "Helper address",
   "CITYBRIDGE.ServerUrlHint": "Where the helper listens on this computer. Leave as ws://127.0.0.1:31433 unless you changed the helper's port.",
   "CITYBRIDGE.Token": "Pairing code",

@@ -133,3 +133,12 @@ export function imageSize(src) {
 }
 
 export const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+/** Spaces between two tokens on a square grid, counted from edge to edge the way ICON counts range. */
+export function gapBetween(a, b, size) {
+  const gap = (at, length, otherAt, otherLength) => Math.max(0, otherAt - (at + length) + 1, at - (otherAt + otherLength) + 1);
+  return Math.max(
+    gap(Math.round(a.x / size), a.width, Math.round(b.x / size), b.width),
+    gap(Math.round(a.y / size), a.height, Math.round(b.y / size), b.height),
+  );
+}

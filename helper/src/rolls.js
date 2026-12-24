@@ -2,13 +2,11 @@
 // it, says who they roll for (when several were asked) and how many dice, and the bot rolls.
 
 import { randomInt } from "node:crypto";
+import { EPHEMERAL, REPLY, UPDATE, button, clean, plain, rows } from "./discord-parts.js";
 import { isId } from "./discord.js";
 
 const MAX_DICE = 9;
 const MAX_PROMPTS = 200;
-const EPHEMERAL = 64;
-const REPLY = 4; // a new message
-const UPDATE = 7; // change the message that was clicked
 const OUTCOMES = ["fail", "partial", "success", "critical"];
 
 /** ICON's d6 pools: keep the highest, two sixes are critical, and 0 dice is 2d6 keeping the lowest. */
@@ -18,11 +16,6 @@ export function rollPool(pool, die = () => randomInt(1, 7)) {
   const outcome = pool && dice.filter((d) => d === 6).length > 1 ? "critical" : kept === 6 ? "success" : kept >= 4 ? "partial" : "fail";
   return { dice, outcome };
 }
-
-const clean = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-const plain = (v) => v.replace(/[\\*_~`|>#[\]]/g, "\\$&");
-const button = (label, id, style = 2) => ({ type: 2, style, label, custom_id: id });
-const rows = (buttons) => Array.from({ length: Math.ceil(buttons.length / 5) }, (_, i) => ({ type: 1, components: buttons.slice(i * 5, i * 5 + 5) }));
 
 export class RollPrompts {
   /** @param {{bot:object, onRoll:(roll:object)=>void}} opts */
