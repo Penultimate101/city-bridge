@@ -180,6 +180,11 @@ export class DiscordBot {
     return this.request("POST", `/channels/${channel}/messages`, { ...message, allowed_mentions: { parse: [] } });
   }
 
+  /** Change something the bot posted. */
+  edit(channel, id, message) {
+    return this.request("PATCH", `/channels/${channel}/messages/${id}`, { ...message, allowed_mentions: { parse: [] } });
+  }
+
   remove(channel, id) {
     return this.request("DELETE", `/channels/${channel}/messages/${id}`);
   }
@@ -187,6 +192,11 @@ export class DiscordBot {
   /** Answer a button press. */
   answer(interaction, body) {
     return this.request("POST", `/interactions/${interaction.id}/${interaction.token}/callback`, body);
+  }
+
+  /** Change what a button press was answered with, for up to 15 minutes. */
+  editAnswer(interaction, message) {
+    return this.request("PATCH", `/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, { ...message, allowed_mentions: { parse: [] } });
   }
 
   async request(method, path, body) {

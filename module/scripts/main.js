@@ -10,7 +10,10 @@
 // - Every action is labelled read, write or script. Script actions run only while "Allow scripts"
 //   is ticked, and that setting switches itself off every time Foundry loads.
 
-import { MODULE_ID, handlers } from "./handlers.js";
+import { MODULE_ID, handlers as sceneHandlers } from "./handlers.js";
+import { endFight, fightHandlers, startFightNews } from "./fight.js";
+
+const handlers = { ...sceneHandlers, ...fightHandlers };
 
 const loc = (key) => game.i18n.localize(`CITYBRIDGE.${key}`);
 const setting = (key) => game.settings.get(MODULE_ID, key);
@@ -115,7 +118,10 @@ function connect() {
   });
 
   ws.addEventListener("close", () => {
-    if (socket === ws) socket = null;
+    if (socket === ws) {
+      socket = null;
+      endFight(); // the helper starts it again when it's back
+    }
     if (wasConnected && !stopped) ui.notifications.warn(loc("Disconnected"));
     wasConnected = false;
     scheduleRetry();
@@ -165,6 +171,9 @@ Hooks.once("ready", async () => {
       return socket?.readyState === WebSocket.OPEN;
     },
   };
+  startFightNews((event, data) => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "event", event, ...data }));
+  });
   connect();
 });
 

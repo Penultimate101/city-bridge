@@ -1,8 +1,10 @@
 // Links the GM page (the ICON Companion's GM screen) with the GM's Discord bot. The page says which
 // channels it wants, gets their messages, and can post roll prompts there. It can also keep itself in
-// the sync folder. It can't reach Foundry or the token.
+// the sync folder, and start or end a fight played from Discord. That is all it can do in Foundry, and
+// it never sees the token.
 
-import { DiscordBot, isId } from "./discord.js";
+import { DiscordBot, isId, simplify } from "./discord.js";
+import { Fight } from "./fight.js";
 import { RollPrompts } from "./rolls.js";
 import { readSync, writeSync } from "./sync.js";
 
@@ -10,8 +12,8 @@ const LINGER_MS = 30_000; // the bot stays on through a page reload
 const MAX_CHANNELS = 50;
 
 export class Table {
-  /** @param {{send:(client:object, msg:object)=>void, onChange?:()=>void, discordToken?:string, syncFolder?:string, api?:string, gateway?:string}} opts */
-  constructor({ send, onChange = () => {}, discordToken = "", syncFolder = "", ...options }) {
+  /** @param {{send:(client:object, msg:object)=>void, onChange?:()=>void, foundry?:(action:string, params?:object, timeoutMs?:number)=>Promise<any>, discordToken?:string, syncFolder?:string, api?:string, gateway?:string}} opts */
+  constructor({ send, onChange = () => {}, foundry = async () => {}, discordToken = "", syncFolder = "", ...options }) {
     this.send = send;
     this.syncFolder = syncFolder;
     this.clients = new Map(); // connection -> Set of channel ids
@@ -19,18 +21,24 @@ export class Table {
       token: discordToken,
       ...options,
       onEvent: (event) => this.pass(event),
-      onClick: (interaction) => this.rolls.click(interaction),
+      onClick: (interaction) => (String(interaction.data?.custom_id).startsWith("fight:") ? this.fight : this.rolls).click(interaction),
       onState: (state) => {
-        for (const client of this.clients.keys()) send(client, { type: "discord", ...state });
+        this.tellPages({ type: "discord", ...state });
         onChange();
       },
     });
     this.rolls = new RollPrompts({
       bot: this.bot,
       // The page may have reloaded since it asked, so tell whichever pages are open now.
-      onRoll: (roll) => {
-        for (const client of this.clients.keys()) send(client, { type: "rolled", ...roll });
-      },
+      onRoll: (roll) => this.tellPages({ type: "rolled", ...roll }),
+    });
+    this.foundryOn = false;
+    this.fight = new Fight({
+      bot: this.bot,
+      foundry,
+      onChange: () => this.tellPages(this.fightNews),
+      // The page keeps the fight in its session log, under the character's name.
+      onPost: (message, who, text) => this.pass({ type: "message", message: { ...simplify(message), who, text } }),
     });
     this.onChange = onChange;
   }
@@ -39,18 +47,39 @@ export class Table {
     return { pages: this.clients.size, discord: this.bot.state };
   }
 
+  get fightNews() {
+    return { type: "fight", ...this.fight.state, foundry: this.foundryOn };
+  }
+
+  tellPages(msg) {
+    for (const client of this.clients.keys()) this.send(client, msg);
+  }
+
+  /** Foundry connected or went away. */
+  foundryChanged(on) {
+    this.foundryOn = on;
+    this.tellPages(this.fightNews);
+    if (on) this.fight.resume();
+  }
+
   join(client) {
     clearTimeout(this.leaving);
     this.clients.set(client, new Set());
-    this.send(client, { type: "table-welcome", discord: this.bot.state, sync: !!this.syncFolder });
+    this.send(client, { type: "table-welcome", discord: this.bot.state, sync: !!this.syncFolder, fight: this.fightNews });
     this.bot.start();
     this.onChange();
   }
 
   leave(client) {
     if (!this.clients.delete(client)) return;
-    if (!this.clients.size) this.leaving = setTimeout(() => this.bot.stop(), LINGER_MS);
+    this.rest();
     this.onChange();
+  }
+
+  // Nobody needs the bot once the page is closed, unless a fight is on.
+  rest() {
+    clearTimeout(this.leaving);
+    if (!this.clients.size && !this.fight.state.on) this.leaving = setTimeout(() => this.bot.stop(), LINGER_MS);
   }
 
   stop() {
@@ -71,6 +100,19 @@ export class Table {
         if (!this.clients.get(client).has(msg.channel)) throw new Error("Connect this channel on the GM screen first.");
         if (msg.type === "ask") answer.id = await this.rolls.ask(msg);
         else await this.rolls.remove(msg.channel, msg.id);
+      } catch (err) {
+        answer.why = err.message;
+      }
+      return this.send(client, answer);
+    }
+    if (msg.type === "fight-start" || msg.type === "fight-stop") {
+      const answer = { type: "done", ref: msg.ref };
+      try {
+        if (msg.type === "fight-stop") await this.fight.stop();
+        else {
+          if (!this.clients.get(client).has(msg.channel)) throw new Error("Connect this channel on the GM screen first.");
+          await this.fight.start(msg);
+        }
       } catch (err) {
         answer.why = err.message;
       }

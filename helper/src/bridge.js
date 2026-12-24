@@ -33,7 +33,7 @@ export class FoundryBridge {
     this.listenError = undefined;
     this.peerFailures = 0;
     this.stopped = false;
-    this.table = new Table({ ...discord, send, onChange: () => this.broadcastState() }); // owner: the GM page and its Discord bot
+    this.table = new Table({ ...discord, send, foundry: (...args) => this.request(...args), onChange: () => this.broadcastState() }); // owner: the GM page and its Discord bot
   }
 
   start() {
@@ -128,6 +128,7 @@ export class FoundryBridge {
           send(ws, { type: "welcome" });
           log(`Foundry connected: "${msg.world}" at ${origin}`);
           this.broadcastState();
+          this.table.foundryChanged(true);
           return;
         }
         if (msg.type === "peer-hello" && !origin) {
@@ -155,6 +156,11 @@ export class FoundryBridge {
         return;
       }
 
+      if (role === "foundry" && msg.type === "event") {
+        this.table.fight.hear(msg).catch((err) => log("couldn't post news of the fight:", err.message));
+        return;
+      }
+
       if (role === "peer" && msg.type === "request" && typeof msg.id === "string") {
         this.request(msg.action, msg.params, msg.timeoutMs).then(
           (result) => send(ws, { type: "response", id: msg.id, ok: true, result }),
@@ -173,6 +179,7 @@ export class FoundryBridge {
         log("Foundry disconnected");
         this.rejectAll("Foundry disconnected before answering");
         this.broadcastState();
+        this.table.foundryChanged(false);
       }
     });
     ws.on("error", (err) => log("socket error:", err.message));

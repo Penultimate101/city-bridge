@@ -43,14 +43,23 @@ Each computer has its own pairing code. Do steps 2 to 4 on your Windows PC and y
 
 ## Discord and the GM screen (optional)
 
-The helper can also run your own Discord bot, so the [GM screen](https://penultimate101.github.io/icon-companion/#/gm) can keep your play channels' chat in its session log, put a Roll button on roll prompts, and pick up rolls players make with another dice bot. The bot is only online while the GM screen is open and connected.
+The helper can also run your own Discord bot, so the [GM screen](https://penultimate101.github.io/icon-companion/#/gm) can keep your play channels' chat in its session log, put a Roll button on roll prompts, and pick up rolls players make with another dice bot. The bot is only online while the GM screen is open and connected, or a fight is on.
 
 1. In the [Discord Developer Portal](https://discord.com/developers/applications), press New Application. On its **Bot** page, turn on **Message Content Intent**, then press Reset Token and copy the token.
 2. In the Claude desktop app, open the City Bridge extension's settings and paste the token under **Discord bot token**. It works like a password, so paste it nowhere else. If you use a sync folder (below), once is enough: leave it empty on your other computer.
 3. On the GM screen, open **Discord channels** and paste your pairing code under City Bridge. Ask Claude "Check the City Bridge status" if you need the code.
 4. Press **Add the bot to your server** there. Private channels need the bot added to them as well.
 
-The GM screen can only use the Discord side. It can't reach Foundry through the helper, and it never receives the bot token.
+The GM screen never receives the bot token. All it can do in Foundry through the helper is start and end a fight (below).
+
+### Fights played from Discord
+
+With the world open in Foundry on the fight's map and City Bridge connected there, open the **Fight** tab on the GM screen and press **Start the fight**. The bot then posts in your channel:
+
+- **Attack** and **Save** buttons, at the start and on each player character's turn. A player picks the ability, the target and any extra boons or curses, and only they see the picking. The ICON system makes the roll in your Foundry, so statuses, height, evasion and relics count as usual.
+- the rolls made in Foundry, with a **Roll damage** button after a player's attack from Discord. You apply damage in Foundry.
+
+When a roll needs a choice, such as where an area goes or which combo to use, Foundry asks you and the player is told to wait. Hidden tokens, private rolls, and a foe's defense, armor and HP are never posted. Token names are, so rename or hide a token whose name is a secret. Needs the ICON 1.5 system (`icon-system`, tested with 1.16.15's code). Limit breaks, abilities that aren't attacks, and rolls typed to another dice bot aren't covered: make those in Foundry.
 
 ### The same GM screen on two computers
 

@@ -111,3 +111,26 @@ test("status lists type names, not numbers", async () => {
   assert.deepEqual(r.documentTypes.Actor, ["character", "foe"]);
   assert.deepEqual(r.documentTypes.JournalEntryPage, ["text", "image"]);
 });
+
+test("range counts spaces from edge to edge", async () => {
+  const { gapBetween } = await import("../../module/scripts/scene-utils.js");
+  const at = (x, y, size = 1) => ({ x: x * 100, y: y * 100, width: size, height: size });
+  assert.equal(gapBetween(at(0, 0), at(1, 1), 100), 1);
+  assert.equal(gapBetween(at(0, 0), at(4, 2), 100), 4);
+  assert.equal(gapBetween(at(5, 0, 2), at(0, 0), 100), 5);
+  assert.equal(gapBetween(at(0, 0, 2), at(4, 0), 100), 3, "from the near edge of a big token");
+});
+
+test("what Discord hears about a roll leaves out the foe's numbers and hidden tokens", async () => {
+  const { readRoll } = await import("../../module/scripts/fight.js");
+  const tokens = new Coll([["a", { id: "a", name: "Guard" }], ["b", { id: "b", name: "Lurker", hidden: true }]]);
+  globalThis.game.scenes.get = () => ({ tokens });
+  globalThis.fromUuidSync = () => ({ type: "foe" });
+  const attack = (result) => readRoll({ flags: { "icon-system": { attack: { roll: true, abilityName: "Haymaker", targets: [{ actorUuid: "x", tokenId: "a" }, { actorUuid: "y", tokenId: "b" }], ...(result && { result }) } } } });
+  const numbers = { defense: 10, critAt: 20, exceedAt: 15 };
+  assert.deepEqual(attack({ ...numbers, total: 16 }), { kind: "attack", title: "Haymaker", targets: ["Guard"], total: 16, outcome: "hit", exceed: true });
+  assert.equal(attack({ ...numbers, total: 20 }).outcome, "crit");
+  assert.equal(attack({ ...numbers, total: 9 }).outcome, "miss");
+  assert.deepEqual(attack({ ...numbers, total: 18, evaded: true }), { kind: "attack", title: "Haymaker", targets: ["Guard"], outcome: "miss", evaded: true });
+  assert.equal(attack().outcome, "auto");
+});
